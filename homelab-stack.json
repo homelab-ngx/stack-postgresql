@@ -1,0 +1,44 @@
+{
+  "$schema": "https://homelab-ngx.com/schema/stack-1.json",
+  "version": "1.1",
+  "name": "postgresql",
+  "description": "PostgreSQL relational database server for LAN clients.",
+  "nixpkgs": "nixos-unstable",
+  "services": [
+    {
+      "unit": "postgresql.service",
+      "label": "PostgreSQL",
+      "description": "Open source object-relational database system.",
+      "upstream": "https://www.postgresql.org",
+      "package": "config.services.postgresql.package",
+      "with": ["postgresql-configure.service"]
+    }
+  ],
+  "grants": {
+    "ports": [
+      { "port": 5432, "from": ["lan", "$POSTGRES_CLIENTS"], "reason": "PostgreSQL connections from the LAN and optional extra clients." }
+    ]
+  },
+  "variables": [
+    {
+      "name": "POSTGRES_PASSWORD",
+      "kind": "secret",
+      "required": true,
+      "description": "Password for the postgres superuser. Applied on every start."
+    },
+    {
+      "name": "POSTGRES_DATABASES",
+      "kind": "env",
+      "description": "Optional comma- or space-separated list of databases to create on start. Existing databases are never dropped."
+    },
+    {
+      "name": "POSTGRES_CLIENTS",
+      "kind": "address",
+      "description": "Who else may connect on port 5432, besides the LAN: the VPN, the tailnet or other addresses."
+    }
+  ],
+  "backup": {
+    "prepare": "postgresqlBackup.service",
+    "folders": [{ "label": "Database dumps", "path": "/var/backup/postgresql" }]
+  }
+}
